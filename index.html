@@ -157,6 +157,9 @@
     anchor.group.add(backgroundMoveGroup);
     anchor.group.add(imageMoveGroup);
 
+    backgroundMoveGroup.position.set(0, 0.3, 0);
+modelMoveGroup.position.set(0, -0.35, 0);
+
     // 이미지의 기본(초기화) 위치: 영상 아래쪽
     const imageHome = new THREE.Vector3(0, 0, 0);
 
@@ -176,9 +179,9 @@
     const TARGET_MODEL_SIZE = 1.00;
     const MODEL_HEIGHT_OFFSET = 0.03;
     // 콘텐츠 urls
-    const VIDEO_FILE = "./background.mp4";
+    const VIDEO_FILE = "./Stardew%20Valley%20video.mp4";
     const IMAGE_FILE = "./background.jpg";
-    const MODEL_FILE = "./model.glb";
+    const MODEL_FILE = "./chicken.glb";
 
     // 영상과 이미지 사이 간격 (마커 가로 길이 1 기준)
     // 영상 아래에 재생바 0.15
@@ -651,7 +654,7 @@
 
     // 영상과 이미지를 동시에 표시
     loadBackgroundVideo();
-    loadBackgroundImage();
+    // loadBackgroundImage();
 
     // 소리 켜기 / 끄기
     function updateSoundButton() {
