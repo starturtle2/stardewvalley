@@ -98,6 +98,7 @@
     import * as LocAR from "locar";
 
     import { chickenMotion, playOnce, enableImpact } from './chicken-motion.js';
+    import { farmPhoto, placePhoto } from './farm-photo.js';
     document.addEventListener('pointerdown', enableImpact, { passive: true });
     document.addEventListener('click', enableImpact);
 
@@ -113,7 +114,8 @@
       modelFile: "./chicken.gltf",  // 모델 변경시 여기!
       imageFile: "./background.png", // 이미지 변경시 여기!
 
-      modelSize: 5.0,       // 모델의 가장 긴 변을 이 길이(m)로 자동 맞춤 (마커 버전과 같은 방식)
+      modelSize: 10,        // 성장 완료 시 모델의 가장 긴 변(m)
+      photoDistance: 7,     // 닭 중심에서 사진까지 거리(m)
       eyeHeight: 1.4,       // 폰을 든 높이(m) 사람의 시선값!!! 
 
       loadRadius: 30,       // 이 거리(m) 안이면 glb/이미지 불러오기
@@ -199,11 +201,8 @@
       content.position.y = -cfg.eyeHeight;
       root.add(content);
 
-      const panels = new THREE.Group();   
-      content.add(panels);
-
       const entry = {
-        o, root, content, panels,
+        o, root, content,
         disposed: false,
         fail: { model: false, image: false }
       };
@@ -233,20 +232,8 @@
         (texture) => {
           if (entry.disposed) { texture.dispose(); return; }
 
-          texture.colorSpace = THREE.SRGBColorSpace;
-          const w = o.modelSize * 2.2;
-          const h = w * texture.image.height / texture.image.width;
-
-          const plane = new THREE.Mesh(
-            new THREE.PlaneGeometry(w, h),
-            new THREE.MeshBasicMaterial({ map: texture, side: THREE.DoubleSide })
-          );
-
-          // Draw behind the model without cutting through the tail or dust.
-          plane.material.depthWrite = false;
-          plane.renderOrder = -1;
-          plane.position.set(0, h * 0.31, -0.05);
-          panels.add(plane);
+          entry.photo = farmPhoto(texture);
+          content.add(entry.photo);
         },
         undefined,
         () => { entry.fail.image = true; }
@@ -327,7 +314,7 @@
         directionalLight.position.set(1, 2, 3);
         app.scene.add(directionalLight);
 
-        // 배경과 닭의 방향을 카메라 위치에 맞춤
+        // 닭 뒤에 사진을 두고 카메라와 평행하게 유지한다.
         app.scene.onBeforeRender = (renderer, scene, camera) => {
           camera.getWorldPosition(camWorld);
           active.forEach((e) => {
@@ -336,11 +323,11 @@
               e.root.updateMatrixWorld(true);
             }
             e.root.getWorldPosition(objWorld);
-            e.panels.rotation.y = Math.atan2(camWorld.x - objWorld.x, camWorld.z - objWorld.z);
-            e.panels.updateMatrixWorld(true);
+            const bearing = Math.atan2(camWorld.x - objWorld.x, camWorld.z - objWorld.z);
+            if (e.photo) placePhoto(e.photo, camera, bearing, cfg.photoDistance);
             if (e.motion) {
               const { root, frontYaw } = e.motion;
-              const yaw = e.panels.rotation.y - frontYaw + Math.PI / 4;
+              const yaw = bearing - frontYaw + Math.PI / 4;
               if (root.rotation.y !== yaw) {
                 root.rotation.y = yaw;
                 root.updateMatrixWorld(true);
