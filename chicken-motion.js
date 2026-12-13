@@ -119,15 +119,16 @@ export function chickenMotion(model, length) {
 }
 
 // Store the clock on the GPS record, which survives unloading and re-entry.
-export function playOnce(record, motion) {
-  if (record.introStarted != null) {
-    motion.pose(duration, false);
-    return null;
-  }
+export const cycleSeconds = 10;
+export function playLoop(record, motion) {
+  let lastPose;
   return now => {
     record.introStarted ??= now;
-    const t = (now - record.introStarted) / 1000;
-    motion.pose(Math.min(t, duration));
-    return t >= duration;
+    const phaseMs = (now - record.introStarted) % (cycleSeconds * 1000);
+    const t = Math.min(phaseMs / 1000, duration);
+    if (lastPose === t) return false;
+    motion.pose(t, lastPose !== undefined);
+    lastPose = t;
+    return true;
   };
 }

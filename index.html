@@ -97,7 +97,7 @@
     import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
     import * as LocAR from "locar";
 
-    import { chickenMotion, playOnce, enableImpact } from './chicken-motion.js';
+    import { chickenMotion, playLoop, enableImpact } from './chicken-motion.js';
     import { farmPhoto, placePhoto } from './farm-photo.js';
     document.addEventListener('pointerdown', enableImpact, { passive: true });
     document.addEventListener('click', enableImpact);
@@ -218,7 +218,7 @@
 
           const motion = chickenMotion(gltf.scene, o.modelSize);
           entry.motion = motion;
-          entry.advance = playOnce(o, motion);
+          entry.advance = playLoop(o, motion);
           content.add(motion.root);
 
         },
@@ -318,8 +318,7 @@
         app.scene.onBeforeRender = (renderer, scene, camera) => {
           camera.getWorldPosition(camWorld);
           active.forEach((e) => {
-            if (e.advance) {
-              if (e.advance(performance.now())) e.advance = null;
+            if (e.advance?.(performance.now())) {
               e.root.updateMatrixWorld(true);
             }
             e.root.getWorldPosition(objWorld);
