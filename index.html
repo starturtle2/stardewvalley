@@ -115,6 +115,10 @@
     import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
     import * as LocAR from "locar";
 
+    import { chickenMotion, playOnce, enableImpact } from './chicken-motion.js';
+    document.addEventListener('pointerdown', enableImpact, { passive: true });
+    document.addEventListener('click', enableImpact);
+
     const status = document.getElementById("status");
     const startButton = document.getElementById("startButton");
     const soundButton = document.getElementById("soundButton");
@@ -377,26 +381,10 @@
         (gltf) => {
           if (entry.disposed) { disposeObject(gltf.scene); return; }
 
-          const model = gltf.scene;
-          const box = new THREE.Box3().setFromObject(model);
-          const size = new THREE.Vector3();
-          const center = new THREE.Vector3();
-          box.getSize(size);
-          box.getCenter(center);
-
-          const maxDimension = Math.max(size.x, size.y, size.z);
-          if (!Number.isFinite(maxDimension) || maxDimension <= 0) {
-            entry.fail.model = true;
-            return;
-          }
-
-          model.position.set(-center.x, -box.min.y, -center.z);
-
-          const fit = new THREE.Group();
-          fit.scale.setScalar(o.modelSize / maxDimension);
-          fit.position.y = o.lift;
-          fit.add(model);
-          content.add(fit);
+          const motion = chickenMotion(gltf.scene, o.modelSize);
+          entry.motion = motion;
+          entry.advance = playOnce(o, motion);
+          content.add(motion.root);
 
           entry.hasModel = true;
           layoutPanels(entry);
@@ -513,8 +501,20 @@
         app.scene.onBeforeRender = (renderer, scene, camera) => {
           camera.getWorldPosition(camWorld);
           active.forEach((e) => {
+            if (e.advance) {
+              if (e.advance(performance.now())) e.advance = null;
+              e.root.updateMatrixWorld(true);
+            }
             e.root.getWorldPosition(objWorld);
             e.panels.rotation.y = Math.atan2(camWorld.x - objWorld.x, camWorld.z - objWorld.z);
+            if (e.motion) {
+              const { root, frontYaw } = e.motion;
+              const yaw = e.panels.rotation.y - frontYaw + Math.PI / 4;
+              if (root.rotation.y !== yaw) {
+                root.rotation.y = yaw;
+                root.updateMatrixWorld(true);
+              }
+            }
           });
         };
 
